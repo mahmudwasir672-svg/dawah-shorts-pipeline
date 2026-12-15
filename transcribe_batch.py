@@ -41,21 +41,33 @@ def get_duration(wav_path: Path) -> float:
 
 def download_audio_wav(url: str, dest_dir: Path) -> Path:
     raw_tmpl = str(dest_dir / "audio.%(ext)s")
-    base_cmd = [
-        "yt-dlp",
-        "--no-warnings",
-        "-f",
-        "bestaudio/best",
-        "-o",
-        raw_tmpl,
-        url,
+    cookies_file = Path("/tmp/yt_cookies.txt")
+    cookie_args = ["--cookies", str(cookies_file)] if cookies_file.exists() else []
+
+    attempts = [
+        ["yt-dlp", "--no-warnings", *cookie_args, "-f", "bestaudio/best", "-o", raw_tmpl, url],
+        [
+            "yt-dlp",
+            "--no-warnings",
+            *cookie_args,
+            "--extractor-args",
+            "youtube:player_client=android,ios,web",
+            "-f",
+            "bestaudio/best",
+            "-o",
+            raw_tmpl,
+            url,
+        ],
+        ["yt-dlp", "--no-warnings", "--impersonate", "chrome", *cookie_args, "-f", "bestaudio/best", "-o", raw_tmpl, url],
     ]
-    cmd_imp = [base_cmd[0], "--impersonate", "chrome", *base_cmd[1:]]
-    res = subprocess.run(cmd_imp, capture_output=True, text=True)
-    if res.returncode != 0:
-        res2 = subprocess.run(base_cmd, capture_output=True, text=True)
-        if res2.returncode != 0:
-            raise RuntimeError(f"yt-dlp audio download failed:\n{res2.stderr[-1000:]}")
+    last_err = ""
+    for cmd in attempts:
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0:
+            break
+        last_err = res.stderr[-1000:]
+    else:
+        raise RuntimeError(f"yt-dlp audio download failed:\n{last_err}")
 
     files = list(dest_dir.glob("audio.*"))
     if not files:

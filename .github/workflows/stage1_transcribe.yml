@@ -44,20 +44,28 @@ jobs:
           pip install -q --upgrade pip
           pip install -q "yt-dlp[default,curl-cffi]" faster-whisper
 
-      - name: Run transcription batch
+      - name: Build YouTube queue if needed & run transcription batch
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
+          if [ -n "$YT_COOKIES" ]; then
+            printf '%s' "$YT_COOKIES" > /tmp/yt_cookies.txt
+          fi
+          if ! grep -q '"source_type": "youtube"' master_queue.json; then
+            python build_youtube_queue.py
+          fi
           python transcribe_batch.py \
             --start "${{ inputs.start_serial }}" \
             --end "${{ inputs.end_serial }}" \
             --model "${{ inputs.whisper_model }}"
 
-      - name: Commit transcripts back to repo
+      - name: Commit queue and transcripts back to repo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add transcripts/
+          git add master_queue.json transcripts/
           if ! git diff --cached --quiet; then
-            git commit -m "Add transcripts #${{ inputs.start_serial }}-#${{ inputs.end_serial }}"
+            git commit -m "Add YouTube queue & transcripts #${{ inputs.start_serial }}-#${{ inputs.end_serial }}"
             git push
           fi
 
