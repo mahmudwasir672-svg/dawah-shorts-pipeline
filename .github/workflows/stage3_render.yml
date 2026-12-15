@@ -47,13 +47,16 @@ jobs:
           python render_cuts.py --cuts "$CUTS_FILE" --speed "$SPEED_VAL"
 
       - name: Sync to Google Drive (optional if RCLONE_CONF secret is set)
-        if: ${{ secrets.RCLONE_CONF != '' }}
         env:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
-          mkdir -p ~/.config/rclone
-          printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
-          rclone copy outputs/ gdrive:Dawah_Shorts/outputs/ --progress
+          if [ -n "$RCLONE_CONF" ]; then
+            mkdir -p ~/.config/rclone
+            printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+            rclone copy outputs/ gdrive:Dawah_Shorts/outputs/ --progress
+          else
+            echo "RCLONE_CONF not set; skipping Google Drive sync."
+          fi
 
       - name: Upload rendered reels as GitHub Artifact
         uses: actions/upload-artifact@v4
