@@ -25,23 +25,22 @@ SPEED_FACTOR = 1.0
 
 def download_video_720p(url: str, dest_dir: Path) -> Path:
     out_tmpl = str(dest_dir / "source.%(ext)s")
-    base_cmd = [
-        "yt-dlp",
-        "--no-warnings",
-        "-f",
-        "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]/best",
-        "--merge-output-format",
-        "mp4",
-        "-o",
-        out_tmpl,
-        url,
+    cookies_file = Path("/tmp/yt_cookies.txt")
+    cookie_args = ["--cookies", str(cookies_file)] if cookies_file.exists() else []
+    fmt = "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]/best"
+
+    attempts = [
+        ["yt-dlp", "--no-warnings", *cookie_args, "-f", fmt, "--merge-output-format", "mp4", "-o", out_tmpl, url],
+        ["yt-dlp", "--no-warnings", "--impersonate", "chrome", *cookie_args, "-f", fmt, "--merge-output-format", "mp4", "-o", out_tmpl, url],
     ]
-    cmd_imp = [base_cmd[0], "--impersonate", "chrome", *base_cmd[1:]]
-    res = subprocess.run(cmd_imp, capture_output=True, text=True)
-    if res.returncode != 0:
-        res2 = subprocess.run(base_cmd, capture_output=True, text=True)
-        if res2.returncode != 0:
-            raise RuntimeError(f"yt-dlp video download failed:\n{res2.stderr[-1000:]}")
+    last_err = ""
+    for cmd in attempts:
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0:
+            break
+        last_err = res.stderr[-1000:]
+    else:
+        raise RuntimeError(f"yt-dlp video download failed:\n{last_err}")
     files = list(dest_dir.glob("source.*"))
     if not files:
         raise FileNotFoundError("No video file downloaded")

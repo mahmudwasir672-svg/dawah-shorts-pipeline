@@ -41,7 +41,12 @@ jobs:
           pip install -q "yt-dlp[default,curl-cffi]"
 
       - name: Render reels from cuts
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
+          if [ -n "$YT_COOKIES" ]; then
+            printf '%s' "$YT_COOKIES" > /tmp/yt_cookies.txt
+          fi
           CUTS_FILE="${{ inputs.cuts_file || 'cuts.json' }}"
           SPEED_VAL="${{ inputs.speed || '1.0' }}"
           python render_cuts.py --cuts "$CUTS_FILE" --speed "$SPEED_VAL"
