@@ -1,0 +1,8 @@
+outputs/
+.tmp_work/
+__pycache__/
+*.mp4
+*.wav
+*.mkv
+*.webm
+*.pyc

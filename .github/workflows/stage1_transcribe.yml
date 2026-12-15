@@ -1,0 +1,69 @@
+name: Stage 1 - Transcribe Lectures
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_serial:
+        description: "First serial number in master_queue.json"
+        required: true
+        default: "1"
+      end_serial:
+        description: "Last serial number in master_queue.json"
+        required: true
+        default: "8"
+      whisper_model:
+        description: "faster-whisper model"
+        required: true
+        default: "small.en"
+
+permissions:
+  contents: write
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system deps (ffmpeg, deno)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg unzip curl
+          curl -fsSL https://deno.land/install.sh | sh
+          echo "$HOME/.deno/bin" >> $GITHUB_PATH
+
+      - name: Install Python deps
+        run: |
+          pip install -q --upgrade pip
+          pip install -q "yt-dlp[default,curl-cffi]" faster-whisper
+
+      - name: Run transcription batch
+        run: |
+          python transcribe_batch.py \
+            --start "${{ inputs.start_serial }}" \
+            --end "${{ inputs.end_serial }}" \
+            --model "${{ inputs.whisper_model }}"
+
+      - name: Commit transcripts back to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add transcripts/
+          if ! git diff --cached --quiet; then
+            git commit -m "Add transcripts #${{ inputs.start_serial }}-#${{ inputs.end_serial }}"
+            git push
+          fi
+
+      - name: Upload transcripts artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: transcripts-${{ inputs.start_serial }}-${{ inputs.end_serial }}
+          path: transcripts/
+          retention-days: 30
