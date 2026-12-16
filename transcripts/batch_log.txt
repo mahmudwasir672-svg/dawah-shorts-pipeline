@@ -1,8 +1,8 @@
-ERROR #001 (sNhxB_6urvY): open() got an unexpected keyword argument 'metadata_errors'
-ERROR #002 (Lq3funC1ZQI): open() got an unexpected keyword argument 'metadata_errors'
-ERROR #003 (4pp0OQyOCs4): open() got an unexpected keyword argument 'metadata_errors'
-ERROR #004 (DAo5CFJIY_E): open() got an unexpected keyword argument 'metadata_errors'
-ERROR #005 (NVkm5sjf-9U): open() got an unexpected keyword argument 'metadata_errors'
-ERROR #006 (HsAjwWFJTx0): open() got an unexpected keyword argument 'metadata_errors'
-ERROR #007 (BkV-iyUPK9Y): open() got an unexpected keyword argument 'metadata_errors'
-ERROR #008 (_0AsrtEJgE8): open() got an unexpected keyword argument 'metadata_errors'
+OK #001 (sNhxB_6urvY): 371 segments
+OK #002 (Lq3funC1ZQI): 119 segments
+OK #003 (4pp0OQyOCs4): 158 segments
+OK #004 (DAo5CFJIY_E): 311 segments
+OK #005 (NVkm5sjf-9U): 92 segments
+OK #006 (HsAjwWFJTx0): 143 segments
+OK #007 (BkV-iyUPK9Y): 54 segments
+OK #008 (_0AsrtEJgE8): 244 segments
