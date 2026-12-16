@@ -51,7 +51,18 @@ def download_audio_wav(url: str, dest_dir: Path) -> Path:
             "--no-warnings",
             *cookie_args,
             "--extractor-args",
-            "youtube:player_client=android,ios,web",
+            "youtube:player_client=android_vr,tv_simply,web",
+            "-f",
+            "bestaudio/best",
+            "-o",
+            raw_tmpl,
+            url,
+        ],
+        [
+            "yt-dlp",
+            "--no-warnings",
+            "--extractor-args",
+            "youtube:player_client=android_vr,tv_simply",
             "-f",
             "bestaudio/best",
             "-o",
@@ -67,7 +78,7 @@ def download_audio_wav(url: str, dest_dir: Path) -> Path:
             break
         last_err = res.stderr[-1000:]
     else:
-        raise RuntimeError(f"yt-dlp audio download failed:\n{last_err}")
+        raise RuntimeError(f"yt-dlp audio download failed (cookies={cookies_file.exists()}):\n{last_err}")
 
     files = list(dest_dir.glob("audio.*"))
     if not files:
@@ -170,6 +181,8 @@ def main() -> int:
     print(f"Transcribing {len(targets)} lectures (#{args.start:03d}-#{args.end:03d}) using {args.model}...")
 
     model = WhisperModel(args.model, device="cpu", compute_type="int8")
+    log_lines: list[str] = []
+    succeeded = 0
 
     for item in targets:
         serial = item["serial"]
@@ -178,6 +191,7 @@ def main() -> int:
         out_txt = TRANSCRIPTS_DIR / f"{serial:03d}_{vid}.txt"
         if out_json.exists() and out_txt.exists():
             print(f"[#{serial:03d}] Already transcribed: {item['title']}")
+            succeeded += 1
             continue
 
         job_dir = WORK_DIR / f"tr_{serial:03d}_{vid}"
@@ -208,12 +222,17 @@ def main() -> int:
                 lines.append(f"[{fmt_mmss(s['start'])} - {fmt_mmss(s['end'])}] {s['text']}")
             out_txt.write_text("\n".join(lines) + "\n", encoding="utf-8")
             print(f"  Saved {out_json.name} ({len(segments)} segments)")
+            log_lines.append(f"OK #{serial:03d} ({vid}): {len(segments)} segments")
+            succeeded += 1
         except Exception as exc:
-            print(f"  [ERROR] Skipped #{serial:03d} ({vid}): {exc}")
+            msg = f"ERROR #{serial:03d} ({vid}): {exc}"
+            print(f"  [{msg}]")
+            log_lines.append(msg)
         finally:
             shutil.rmtree(job_dir, ignore_errors=True)
 
-    return 0
+    (TRANSCRIPTS_DIR / "batch_log.txt").write_text("\n".join(log_lines) + "\n", encoding="utf-8")
+    return 0 if succeeded > 0 else 1
 
 
 if __name__ == "__main__":
