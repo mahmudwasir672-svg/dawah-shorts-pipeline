@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +43,7 @@ NON_JIBRIL_MARKERS = (
 def fetch_playlist_ytdlp(playlist_id: str) -> list[dict[str, Any]]:
     url = f"https://www.youtube.com/playlist?list={playlist_id}"
     res = subprocess.run(
-        ["yt-dlp", "--flat-playlist", "--dump-single-json", "--no-warnings", url],
+        [sys.executable, "-m", "yt_dlp", "--flat-playlist", "--dump-single-json", "--no-warnings", url],
         capture_output=True,
         text=True,
         check=True,

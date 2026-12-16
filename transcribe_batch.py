@@ -9,6 +9,7 @@ import argparse
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -44,9 +45,10 @@ def download_audio_wav(url: str, dest_dir: Path) -> Path:
     cookies_file = Path("/tmp/yt_cookies.txt")
     cookie_args = ["--cookies", str(cookies_file)] if cookies_file.exists() else []
 
+    yt_cmd = [sys.executable, "-m", "yt_dlp"]
     attempts = [
         [
-            "yt-dlp",
+            *yt_cmd,
             "--no-warnings",
             "--extractor-args",
             "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416",
@@ -58,7 +60,7 @@ def download_audio_wav(url: str, dest_dir: Path) -> Path:
             url,
         ],
         [
-            "yt-dlp",
+            *yt_cmd,
             "--no-warnings",
             "--extractor-args",
             "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416",
@@ -69,7 +71,7 @@ def download_audio_wav(url: str, dest_dir: Path) -> Path:
             url,
         ],
         [
-            "yt-dlp",
+            *yt_cmd,
             "--no-warnings",
             *cookie_args,
             "--extractor-args",
@@ -80,7 +82,7 @@ def download_audio_wav(url: str, dest_dir: Path) -> Path:
             raw_tmpl,
             url,
         ],
-        ["yt-dlp", "--no-warnings", "--impersonate", "chrome", *cookie_args, "-f", "bestaudio/best", "-o", raw_tmpl, url],
+        [*yt_cmd, "--no-warnings", "--impersonate", "chrome", *cookie_args, "-f", "bestaudio/best", "-o", raw_tmpl, url],
     ]
     last_err = ""
     for cmd in attempts:

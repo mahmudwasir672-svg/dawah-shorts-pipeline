@@ -11,6 +11,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -29,9 +30,10 @@ def download_video_720p(url: str, dest_dir: Path) -> Path:
     cookie_args = ["--cookies", str(cookies_file)] if cookies_file.exists() else []
     fmt = "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]/best"
 
+    yt_cmd = [sys.executable, "-m", "yt_dlp"]
     attempts = [
         [
-            "yt-dlp",
+            *yt_cmd,
             "--no-warnings",
             "--extractor-args",
             "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416",
@@ -45,7 +47,7 @@ def download_video_720p(url: str, dest_dir: Path) -> Path:
             url,
         ],
         [
-            "yt-dlp",
+            *yt_cmd,
             "--no-warnings",
             "--extractor-args",
             "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416",
@@ -57,7 +59,7 @@ def download_video_720p(url: str, dest_dir: Path) -> Path:
             out_tmpl,
             url,
         ],
-        ["yt-dlp", "--no-warnings", "--impersonate", "chrome", *cookie_args, "-f", fmt, "--merge-output-format", "mp4", "-o", out_tmpl, url],
+        [*yt_cmd, "--no-warnings", "--impersonate", "chrome", *cookie_args, "-f", fmt, "--merge-output-format", "mp4", "-o", out_tmpl, url],
     ]
     last_err = ""
     for cmd in attempts:
