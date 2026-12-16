@@ -30,7 +30,33 @@ def download_video_720p(url: str, dest_dir: Path) -> Path:
     fmt = "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]/best"
 
     attempts = [
-        ["yt-dlp", "--no-warnings", *cookie_args, "-f", fmt, "--merge-output-format", "mp4", "-o", out_tmpl, url],
+        [
+            "yt-dlp",
+            "--no-warnings",
+            "--extractor-args",
+            "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416",
+            *cookie_args,
+            "-f",
+            fmt,
+            "--merge-output-format",
+            "mp4",
+            "-o",
+            out_tmpl,
+            url,
+        ],
+        [
+            "yt-dlp",
+            "--no-warnings",
+            "--extractor-args",
+            "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416",
+            "-f",
+            fmt,
+            "--merge-output-format",
+            "mp4",
+            "-o",
+            out_tmpl,
+            url,
+        ],
         ["yt-dlp", "--no-warnings", "--impersonate", "chrome", *cookie_args, "-f", fmt, "--merge-output-format", "mp4", "-o", out_tmpl, url],
     ]
     last_err = ""

@@ -45,13 +45,12 @@ def download_audio_wav(url: str, dest_dir: Path) -> Path:
     cookie_args = ["--cookies", str(cookies_file)] if cookies_file.exists() else []
 
     attempts = [
-        ["yt-dlp", "--no-warnings", *cookie_args, "-f", "bestaudio/best", "-o", raw_tmpl, url],
         [
             "yt-dlp",
             "--no-warnings",
-            *cookie_args,
             "--extractor-args",
-            "youtube:player_client=android_vr,tv_simply,web",
+            "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416",
+            *cookie_args,
             "-f",
             "bestaudio/best",
             "-o",
@@ -62,7 +61,19 @@ def download_audio_wav(url: str, dest_dir: Path) -> Path:
             "yt-dlp",
             "--no-warnings",
             "--extractor-args",
-            "youtube:player_client=android_vr,tv_simply",
+            "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416",
+            "-f",
+            "bestaudio/best",
+            "-o",
+            raw_tmpl,
+            url,
+        ],
+        [
+            "yt-dlp",
+            "--no-warnings",
+            *cookie_args,
+            "--extractor-args",
+            "youtube:player_client=android_vr,tv_simply,web",
             "-f",
             "bestaudio/best",
             "-o",
