@@ -35,6 +35,8 @@ jobs:
 
       - name: Run transcription batch
         shell: pwsh
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
           python transcribe_batch.py --start "${{ inputs.start_serial }}" --end "${{ inputs.end_serial }}" --model "${{ inputs.whisper_model }}"
 

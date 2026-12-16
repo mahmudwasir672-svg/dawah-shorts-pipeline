@@ -31,6 +31,8 @@ jobs:
 
       - name: Render reels from cuts
         shell: pwsh
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
           $cutsFile = if ("${{ inputs.cuts_file }}") { "${{ inputs.cuts_file }}" } else { "cuts.json" }
           $speedVal = if ("${{ inputs.speed }}") { "${{ inputs.speed }}" } else { "1.0" }

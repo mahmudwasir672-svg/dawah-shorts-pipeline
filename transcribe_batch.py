@@ -7,18 +7,31 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
+import tempfile
+import wave
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from faster_whisper import WhisperModel
 
 ROOT = Path(__file__).resolve().parent
-WORK_DIR = Path("/tmp/dawah_work") if Path("/tmp").exists() else ROOT / ".tmp_work"
+WORK_DIR = Path(tempfile.gettempdir()) / "dawah_work"
 TRANSCRIPTS_DIR = ROOT / "transcripts"
 CHUNK_SEC = 1500  # 25 minutes per chunk for safe CPU/RAM bounds
+
+
+def get_cookies_args() -> list[str]:
+    yt_cookies = os.environ.get("YT_COOKIES", "").strip()
+    if yt_cookies:
+        cf = Path(tempfile.gettempdir()) / "yt_cookies.txt"
+        cf.write_text(yt_cookies, encoding="utf-8")
+        return ["--cookies", str(cf)]
+    return []
 
 
 def get_duration(wav_path: Path) -> float:
@@ -42,8 +55,7 @@ def get_duration(wav_path: Path) -> float:
 
 def download_audio_wav(url: str, dest_dir: Path) -> Path:
     raw_tmpl = str(dest_dir / "audio.%(ext)s")
-    cookies_file = Path("/tmp/yt_cookies.txt")
-    cookie_args = ["--cookies", str(cookies_file)] if cookies_file.exists() else []
+    cookie_args = get_cookies_args()
 
     yt_cmd = [sys.executable, "-m", "yt_dlp"]
     attempts = [
@@ -91,7 +103,7 @@ def download_audio_wav(url: str, dest_dir: Path) -> Path:
             break
         last_err = res.stderr[-1000:]
     else:
-        raise RuntimeError(f"yt-dlp audio download failed (cookies={cookies_file.exists()}):\n{last_err}")
+        raise RuntimeError(f"yt-dlp audio download failed (cookies={bool(cookie_args)}):\n{last_err}")
 
     files = list(dest_dir.glob("audio.*"))
     if not files:
@@ -116,33 +128,23 @@ def download_audio_wav(url: str, dest_dir: Path) -> Path:
     return wav_path
 
 
-def transcribe_wav_chunked(wav_path: Path, model: WhisperModel) -> list[dict[str, Any]]:
-    total_dur = get_duration(wav_path)
-    all_segments: list[dict[str, Any]] = []
-    offset = 0.0
-    chunk_idx = 0
+def load_wav_float32(wav_path: Path) -> np.ndarray:
+    with wave.open(str(wav_path), "rb") as wf:
+        pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16)
+    return pcm.astype(np.float32) / 32768.0
 
-    while offset < total_dur:
-        chunk_path = wav_path.parent / f"chunk_{chunk_idx}.wav"
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-y",
-                "-ss",
-                f"{offset:.2f}",
-                "-t",
-                f"{CHUNK_SEC:.2f}",
-                "-i",
-                str(wav_path),
-                "-c",
-                "copy",
-                str(chunk_path),
-            ],
-            capture_output=True,
-            check=True,
-        )
+
+def transcribe_wav_chunked(wav_path: Path, model: WhisperModel) -> list[dict[str, Any]]:
+    audio = load_wav_float32(wav_path)
+    sample_rate = 16000
+    chunk_samples = CHUNK_SEC * sample_rate
+    all_segments: list[dict[str, Any]] = []
+
+    for start_idx in range(0, len(audio), chunk_samples):
+        chunk = audio[start_idx : start_idx + chunk_samples]
+        offset = start_idx / sample_rate
         segs, _ = model.transcribe(
-            str(chunk_path),
+            chunk,
             word_timestamps=True,
             vad_filter=True,
         )
@@ -164,9 +166,6 @@ def transcribe_wav_chunked(wav_path: Path, model: WhisperModel) -> list[dict[str
                     "words": words,
                 }
             )
-        chunk_path.unlink(missing_ok=True)
-        offset += CHUNK_SEC
-        chunk_idx += 1
 
     return all_segments
 

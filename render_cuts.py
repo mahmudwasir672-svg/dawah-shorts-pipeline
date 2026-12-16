@@ -8,26 +8,36 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
 from context_guard import build_hormozi_ass
 
 ROOT = Path(__file__).resolve().parent
-WORK_DIR = Path("/tmp/dawah_work") if Path("/tmp").exists() else ROOT / ".tmp_work"
+WORK_DIR = Path(tempfile.gettempdir()) / "dawah_work"
 TRANSCRIPTS_DIR = ROOT / "transcripts"
 OUTPUTS_DIR = ROOT / "outputs"
 SPEED_FACTOR = 1.0
 
 
+def get_cookies_args() -> list[str]:
+    yt_cookies = os.environ.get("YT_COOKIES", "").strip()
+    if yt_cookies:
+        cf = Path(tempfile.gettempdir()) / "yt_cookies.txt"
+        cf.write_text(yt_cookies, encoding="utf-8")
+        return ["--cookies", str(cf)]
+    return []
+
+
 def download_video_720p(url: str, dest_dir: Path) -> Path:
     out_tmpl = str(dest_dir / "source.%(ext)s")
-    cookies_file = Path("/tmp/yt_cookies.txt")
-    cookie_args = ["--cookies", str(cookies_file)] if cookies_file.exists() else []
+    cookie_args = get_cookies_args()
     fmt = "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]/best"
 
     yt_cmd = [sys.executable, "-m", "yt_dlp"]
