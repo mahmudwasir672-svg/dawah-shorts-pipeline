@@ -1,8 +1,8 @@
-ERROR #001 (sNhxB_6urvY): [WinError 2] The system cannot find the file specified
-ERROR #002 (Lq3funC1ZQI): [WinError 2] The system cannot find the file specified
-ERROR #003 (4pp0OQyOCs4): [WinError 2] The system cannot find the file specified
-ERROR #004 (DAo5CFJIY_E): [WinError 2] The system cannot find the file specified
-ERROR #005 (NVkm5sjf-9U): [WinError 2] The system cannot find the file specified
-ERROR #006 (HsAjwWFJTx0): [WinError 2] The system cannot find the file specified
-ERROR #007 (BkV-iyUPK9Y): [WinError 2] The system cannot find the file specified
-ERROR #008 (_0AsrtEJgE8): [WinError 2] The system cannot find the file specified
+ERROR #001 (sNhxB_6urvY): open() got an unexpected keyword argument 'metadata_errors'
+ERROR #002 (Lq3funC1ZQI): open() got an unexpected keyword argument 'metadata_errors'
+ERROR #003 (4pp0OQyOCs4): open() got an unexpected keyword argument 'metadata_errors'
+ERROR #004 (DAo5CFJIY_E): open() got an unexpected keyword argument 'metadata_errors'
+ERROR #005 (NVkm5sjf-9U): open() got an unexpected keyword argument 'metadata_errors'
+ERROR #006 (HsAjwWFJTx0): open() got an unexpected keyword argument 'metadata_errors'
+ERROR #007 (BkV-iyUPK9Y): open() got an unexpected keyword argument 'metadata_errors'
+ERROR #008 (_0AsrtEJgE8): open() got an unexpected keyword argument 'metadata_errors'
