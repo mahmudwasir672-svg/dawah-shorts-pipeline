@@ -87,7 +87,7 @@ def render_clip(
         "[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20:10[bgb];"
         "[fg]scale=1080:-2:force_original_aspect_ratio=decrease[fgb];"
         "[bgb][fgb]overlay=(W-w)/2:(H-h)/2,"
-        f"ass={ass_path},fps=30"
+        f"ass={ass_path.name},fps=30"
     )
     cmd = [
         "ffmpeg",
@@ -97,7 +97,7 @@ def render_clip(
         "-to",
         f"{end:.2f}",
         "-i",
-        str(video_path),
+        str(video_path.resolve()),
         "-filter_complex",
         vf,
         "-af",
@@ -112,9 +112,9 @@ def render_clip(
         "aac",
         "-b:a",
         "192k",
-        str(out_path),
+        str(out_path.resolve()),
     ]
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, cwd=str(ass_path.parent), check=True)
 
 
 def main() -> int:

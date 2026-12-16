@@ -17,62 +17,24 @@ on:
 
 jobs:
   render:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 300
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Install system deps (fonts, deno, rclone) & start bgutil POT server
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-noto-core unzip curl rclone
-          curl -fsSL https://deno.land/install.sh | sh
-          echo "$HOME/.deno/bin" >> $GITHUB_PATH
-          git clone --depth 1 https://github.com/Brainicism/bgutil-ytdlp-pot-provider.git /tmp/bgutil-pot
-          cd /tmp/bgutil-pot/server
-          npm ci --silent
-          npx tsc
-          node build/main.js > /tmp/bgutil.log 2>&1 &
-          sleep 3
-
       - name: Install Python deps
+        shell: pwsh
         run: |
-          pip install -q --upgrade pip
-          pip install -q "yt-dlp[default,curl-cffi]" bgutil-ytdlp-pot-provider
+          python -m pip install -q --upgrade pip
+          python -m pip install -q "yt-dlp[default,curl-cffi]"
 
       - name: Render reels from cuts
-        env:
-          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        shell: pwsh
         run: |
-          if [ -n "$YT_COOKIES" ]; then
-            printf '%s' "$YT_COOKIES" > /tmp/yt_cookies.txt
-          fi
-          CUTS_FILE="${{ inputs.cuts_file || 'cuts.json' }}"
-          SPEED_VAL="${{ inputs.speed || '1.0' }}"
-          python render_cuts.py --cuts "$CUTS_FILE" --speed "$SPEED_VAL"
-
-      - name: Sync to Google Drive (optional if RCLONE_CONF secret is set)
-        env:
-          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
-        run: |
-          if [ -n "$RCLONE_CONF" ]; then
-            mkdir -p ~/.config/rclone
-            printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
-            rclone copy outputs/ gdrive:Dawah_Shorts/outputs/ --progress
-          else
-            echo "RCLONE_CONF not set; skipping Google Drive sync."
-          fi
+          $cutsFile = if ("${{ inputs.cuts_file }}") { "${{ inputs.cuts_file }}" } else { "cuts.json" }
+          $speedVal = if ("${{ inputs.speed }}") { "${{ inputs.speed }}" } else { "1.0" }
+          python render_cuts.py --cuts $cutsFile --speed $speedVal
 
       - name: Upload rendered reels as GitHub Artifact
         uses: actions/upload-artifact@v4
