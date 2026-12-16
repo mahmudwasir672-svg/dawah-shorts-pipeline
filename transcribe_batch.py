@@ -208,6 +208,8 @@ def main() -> int:
                 lines.append(f"[{fmt_mmss(s['start'])} - {fmt_mmss(s['end'])}] {s['text']}")
             out_txt.write_text("\n".join(lines) + "\n", encoding="utf-8")
             print(f"  Saved {out_json.name} ({len(segments)} segments)")
+        except Exception as exc:
+            print(f"  [ERROR] Skipped #{serial:03d} ({vid}): {exc}")
         finally:
             shutil.rmtree(job_dir, ignore_errors=True)
 

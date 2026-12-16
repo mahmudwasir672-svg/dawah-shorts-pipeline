@@ -32,10 +32,9 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install system deps (ffmpeg, deno)
+      - name: Install system deps (deno)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg unzip curl
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           curl -fsSL https://deno.land/install.sh | sh
           echo "$HOME/.deno/bin" >> $GITHUB_PATH
 
@@ -60,6 +59,7 @@ jobs:
             --model "${{ inputs.whisper_model }}"
 
       - name: Commit queue and transcripts back to repo
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -70,6 +70,7 @@ jobs:
           fi
 
       - name: Upload transcripts artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: transcripts-${{ inputs.start_serial }}-${{ inputs.end_serial }}
