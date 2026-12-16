@@ -198,6 +198,9 @@ def main() -> int:
                     stem = f"{serial:03d}_{vid}_r{idx:02d}_{safe_clip}"
                     out_mp4 = dest_dir / f"{stem}.mp4"
                     out_txt = dest_dir / f"{stem}.txt"
+                    if out_mp4.exists() and out_mp4.stat().st_size > 10000:
+                        print(f"  [skip existing] {out_mp4.name}")
+                        continue
                     ass_path = job_dir / f"clip_{idx}.ass"
 
                     attr = f"Shaykh Ahmad Musa Jibril | {item['title']}"
